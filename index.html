@@ -96,6 +96,14 @@
 
         .coupang-disclaimer { font-size: 0.55rem; color: #BBB; text-align: center; margin-top: -20px; margin-bottom: 25px; padding: 0 20px; line-height: 1.2; word-break: keep-all; }
 
+        .picks-entry { text-align: center; font-size: 0.8rem; font-weight: 500; color: var(--primary-color); margin: -12px 0 22px; padding: 6px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+        .pick-card { display: flex; align-items: center; gap: 14px; padding: 14px; margin-bottom: 12px; background: #fff; border: 1px solid rgba(0,0,0,0.06); border-radius: 14px; text-decoration: none; color: inherit; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .pick-img { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 10px; object-fit: contain; background: #F5F5F5; font-size: 0; color: transparent; }
+        .pick-body { min-width: 0; flex: 1; }
+        .pick-copy { font-size: 0.95rem; font-weight: 700; color: var(--primary-color); line-height: 1.3; word-break: keep-all; }
+        .pick-name { font-size: 0.75rem; color: #757575; margin-top: 3px; line-height: 1.3; word-break: keep-all; }
+        .pick-cta { font-size: 0.75rem; font-weight: 600; color: #546E7A; margin-top: 6px; }
+
         .form-group { margin-bottom: 20px; }
         .form-label { display: block; font-size: 0.9rem; font-weight: 500; margin-bottom: 8px; color: var(--primary-color); }
         .premium-input, .premium-select, .premium-textarea { width: 100%; padding: 15px; border-radius: 12px; border: 1px solid #E0E0E0; background: #F8F9FA; box-sizing: border-box; font-family: inherit; font-size: 0.95rem; color: var(--text-dark); transition: all 0.2s; }
@@ -370,9 +378,9 @@
                             <span class="promo-badge">🌱 성장</span>
                             <span class="promo-text">매일 1%씩 나아지면<br>1년 후 37배 성장합니다.</span>
                         </div>
-                        <div class="front-promo-slide front-bg-4" onclick="window.open('https://link.coupang.com/a/edUJG5', '_blank')">
+                        <div class="front-promo-slide front-bg-4" onclick="window.open('https://link.coupang.com/re/AFFSDP?lptag=AF4166987&amp;pageKey=8209698565&amp;itemId=23560151797&amp;vendorItemId=90783514009&amp;subid=escing-front-timer', '_blank', 'noopener')">
                             <span class="promo-badge">Shop</span>
-                            <span class="promo-text">📖 집중력 UP! 학습 필수템<br>에브라임 추천 아이템 보러가기</span>
+                            <span class="promo-text">⏱️ 25분은 화면 밖에서<br>무소음 뽀모도로 타이머 보러가기</span>
                         </div>
                     </div>
                 </div>
@@ -440,13 +448,14 @@
                             <span class="promo-badge">Values</span>
                             <span class="promo-text">✨ 최적의 몰입 환경 제공<br>에브라임 철학 자세히 보기</span>
                         </div>
-                        <div class="promo-slide promo-bg-3" onclick="window.open('https://link.coupang.com/a/edUJG5', '_blank')">
+                        <div class="promo-slide promo-bg-3" onclick="window.open('https://link.coupang.com/re/AFFSDP?lptag=AF4166987&amp;pageKey=6159950381&amp;itemId=11948008563&amp;vendorItemId=3299873959&amp;subid=escing-main-mouse', '_blank', 'noopener')">
                             <span class="promo-badge">Shop</span>
-                            <span class="promo-text">📖 집중력 UP! 학습 필수템<br>에브라임 추천 아이템 보러가기</span>
+                            <span class="promo-text">🖱️ 옆자리까지 들리지 않는 클릭<br>무소음 무선 마우스 보러가기</span>
                         </div>
                     </div>
                 </div>
                 <div class="coupang-disclaimer">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
+                <div class="picks-entry" onclick="openSubScreen('screen-picks')">에브라임이 고른 공부 필수템 보기 →</div>
 
 
                 <div class="grid-container">
@@ -647,6 +656,50 @@
                     <h3>제3조 (환불 규정)</h3>
                     <p>공정거래위원회 표준 약관 및 매장별 운영 방침에 의거하여 정당한 환불 절차를 준수합니다.</p>
                 </div>
+            </div>
+        </div>
+
+        <!-- 에브라임이 고른 공부 필수템 (쿠팡 파트너스) -->
+        <div id="screen-picks" class="screen">
+            <div class="header"><i class="fas fa-chevron-left back-btn" onclick="goBackAction()"></i><span class="sub-title">공부 필수템</span><div style="width:20px;"></div></div>
+            <div class="content">
+                <div class="greeting-section" style="margin-bottom: 20px;">
+                    <p class="greeting-title" style="font-size: 1.3rem;">에브라임이 고른 공부 필수템</p>
+                    <p class="greeting-subtitle">열람실에서 쓰기 좋은 네 가지를 골랐습니다.</p>
+                </div>
+                <a class="pick-card" href="https://link.coupang.com/re/AFFSDP?lptag=AF4166987&amp;pageKey=6159950381&amp;itemId=11948008563&amp;vendorItemId=3299873959&amp;subid=escing-picks-mouse" target="_blank" rel="sponsored noopener noreferrer" aria-label="무소음 무선 마우스 (로지텍 M331 블랙) - 열람실에서 클릭 소리가 신경 쓰이지 않도록">
+                    <img class="pick-img" src="https://ads-partners.coupang.com/image1/6YHxvC9hU3Tyk-BC6fFJpbveOeR6FV7An4rk3seLD0cNFKNiM7Y0Quil3o4HdQ5h-XS0mR3BIS3lLNQyjl_m64Tot0o8jprJcOilN35HnoE6-BvlFdu497VjChh70qbA4BtaCfijY929hIC66GxkVkrD7mts6jt5rx7R1Dg_Si2HtIZoWe7_XVCauZLiufmE3qlkzIAR8wdKJOUg-2opswW_acC-uO-s33zZ0m6qOmfhKtATyppMCXxCltqCXEDz6uy50zsGA3j5peFvQquHKgrzW4V2Ul13JYA6JSmm9Kv-ywWnVCTomTnfY_yMOXUZBADUuYORChnxk11zUaDHUa9czdVkfaFkjorJELb200mDM9Bwt0XyGr4_-P9iRI8mdCsn85NJy_vxEdQI09SfYtZLiplHv3wPvq1c5m4dn9AzYvA61v2bHAdsO1SZEn9ACSE7wXPjGuMIbTEPQUvZl3CePfJVn8FA4mjUkSd684E2OGQIQ3sva-Dt0q7ABSe1fIByZsixkjJ7JkWBh3L3WK_8ekQp7A==" alt="무소음 무선 마우스 (로지텍 M331 블랙)" width="56" height="56" loading="lazy">
+                    <div class="pick-body">
+                        <div class="pick-copy">옆자리까지 들리지 않는 클릭</div>
+                        <div class="pick-name">무소음 무선 마우스 (로지텍 M331 블랙) · 로켓배송</div>
+                        <div class="pick-cta">쿠팡에서 보기 →</div>
+                    </div>
+                </a>
+                <a class="pick-card" href="https://link.coupang.com/re/AFFSDP?lptag=AF4166987&amp;pageKey=9305671003&amp;itemId=27569813681&amp;vendorItemId=94533695067&amp;subid=escing-picks-desk" target="_blank" rel="sponsored noopener noreferrer" aria-label="접이식 독서대 (데이코지 심플, 그린+화이트) - 고개를 숙이지 않아도 되는 각도">
+                    <img class="pick-img" src="https://ads-partners.coupang.com/image1/YKLQH5994rbb_kSGYGNTxipq-xYJ8I4zOcuwCkov01ivwx0yjfeF_ooOSClmTkJNPVlFFwccyT0l_QUIxPR98vKooGLl598HOsWyRq58GYINAUVFEUoz7QH6ru7PxAQGw_DKLXavoqnh7VeWH-dp0J744zdob6qvbwxRNUjYm5ys3J0-9UZEhBjRPUrooPOGy8sSLi8ekKb64LsSm79X-oSGe1njKGbzGesFSoK1wlAFLjklOp5TTpgynDKGndQnM3KJLTZioPXv9CmPc1F82o6GC96I_IAxFMbsD8F8Z3DTbpmo_X0eHFhbbd3S69TEhHSZbpUR01j-wpbpPdJytEPFLAYQjYHZ62HgBa8JxaR_w07meBnxsVMov29CVtzP55vBXz6U9L0O8eyAfFC9FVrl5PMcJpAfjc9fhNKcLfe4Xipa1os-5aOrKJJZ0IG_JJ8oxbWK_D7ZQPPDSUeblwnj2dPbkgHiSJZ5HthPoDR6Evz155af7hJcEMr945zr0L7vnEb3P5bgcVR_EgAAu8wKPI1jhl0=" alt="접이식 독서대 (데이코지 심플, 그린+화이트)" width="56" height="56" loading="lazy">
+                    <div class="pick-body">
+                        <div class="pick-copy">책도 필기도 눈높이로</div>
+                        <div class="pick-name">접이식 독서대 (데이코지 심플, 그린+화이트) · 로켓배송</div>
+                        <div class="pick-cta">쿠팡에서 보기 →</div>
+                    </div>
+                </a>
+                <a class="pick-card" href="https://link.coupang.com/re/AFFSDP?lptag=AF4166987&amp;pageKey=8209698565&amp;itemId=23560151797&amp;vendorItemId=90783514009&amp;subid=escing-picks-timer" target="_blank" rel="sponsored noopener noreferrer" aria-label="무소음 뽀모도로 타이머 (하이쉬, 화이트) - 휴대폰 대신 손끝에 두는 물리 타이머">
+                    <img class="pick-img" src="https://ads-partners.coupang.com/image1/dEwOAe6IQHMnVbZvdCeoiC6Le-v56XWvVNmbrss56opxyoOS9YH-Y45STgL4Bvi-ZzAuEyNFb7eaXQMa_5M3gNfnGhohzPqYWsbg-f9mvtXm9_r_2NxuD9YwX3aV_pmz7xGC5bgyqVSeDehekSeK3N_pX48_XNjrBGD-f7g8etqdw87LOaq6SHedORlyPssqDztac9TgUxhRJVr8zgAb9GHO-dEdiHhvFYsqk7zQjNHMKctWJX7evzhS1MEwXDwzy_Xwx-AGWHISRy7Zl1H3WYqj61_wbc7K7UK2vjuB9YNTBeCW2qF5Cn3iVkxibe2slsOFv_Xs9OtRXOcdXlrmzGiQoo5QivQ5pICOiQ6zQUt8VhcCUyAw33DwSawaS03pFLPDte_usdXCZvTx5RGPfETHepnM7WmjHLUVX0ltOSImcAih6crlsBRlz-pucqoRucJ8AeFtUQ49veZ5LBQdbBxRRlINJxC6WVz6FDhf9O9Upsgqosc72glq1tNoMzNrdM5-TATEn57VoLmyzmzdB4F2kRLUvPOJ" alt="무소음 뽀모도로 타이머 (하이쉬, 화이트)" width="56" height="56" loading="lazy">
+                    <div class="pick-body">
+                        <div class="pick-copy">25분은 화면 밖에서</div>
+                        <div class="pick-name">무소음 뽀모도로 타이머 (하이쉬, 화이트) · 로켓배송</div>
+                        <div class="pick-cta">쿠팡에서 보기 →</div>
+                    </div>
+                </a>
+                <a class="pick-card" href="https://link.coupang.com/re/AFFSDP?lptag=AF4166987&amp;pageKey=9724335455&amp;itemId=29100464388&amp;vendorItemId=96025642610&amp;subid=escing-picks-cushion" target="_blank" rel="sponsored noopener noreferrer" aria-label="자세교정 방석 (인체공학 접이식, 그레이) - 장시간 앉아 공부하는 분을 위한 방석">
+                    <img class="pick-img" src="https://ads-partners.coupang.com/image1/DFlvIAhfcmzxpHGiDJXl_vYtUF2gvUsV6ojVjrmsLKVU_pXf8QeV1eaMpLxBLIHZIyNq3Ynn5lKrU6rPKMfBUbLDWJZ9f7-P5OE3CnjiOqHbDu_FLtMXlY46B57yqS3AP6S5C3HurJzWuQwei6q_tQ-aNB7CX2K2V_9H4C5_WFzUGuyWbHs3mm-IYjZilpWN081sDi3nWT7QhuMlRNhroJI4IATcu216ybtZ0BKcDcjR_xFodIBmo4KvJqvgIo2H4VHJN_JsaCh_E5JFyP8uWQcFWFYpCLqTaIpGxKn1DxeFiX2fgrLTYKUq3Ji_C8SKXsMC5lm4GrR0HhiUYm-Lqj-RIqU_FFXl36PqWN8MOsy4bBVVs0ZCd1DWhZwEAIS4iA7rVgpv7o0_TCLCJ8PqOsKDEEHhZd_J92Kruhm2r_XAUseFHN7rXoqVZ4Xj7l_RmxMHqVUGzMzDApxmd9UrG7q4TTjI-7Hu3-34k0K__CEEtEG7SBxvX424JCgl2UL08S8QEo4q8Hfzr_qiKZl1rjeG3trHI_HZ4S13-LvkZvUPloGRZ123MSs1QLoPxQikuBvUTZWmeon0fzZPM4rEPdtdOzU=" alt="자세교정 방석 (인체공학 접이식, 그레이)" width="56" height="56" loading="lazy">
+                    <div class="pick-body">
+                        <div class="pick-copy">오래 앉는 날의 허리</div>
+                        <div class="pick-name">자세교정 방석 (인체공학 접이식, 그레이) · 로켓배송</div>
+                        <div class="pick-cta">쿠팡에서 보기 →</div>
+                    </div>
+                </a>
+                <div class="coupang-disclaimer" style="margin-top: 16px;">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
             </div>
         </div>
 

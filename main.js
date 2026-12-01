@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, push, onValue, query, orderByChild } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, push, get, onValue, query, orderByChild } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // ======================================================
 // 🔥 Firebase Configuration
@@ -65,56 +65,44 @@ function escapeHtml(s) {
 }
 
 // ======================================================
-// ✈️ Telegram Notification Configuration
+// ✈️ 관리자 알림 (서버 경유)
 // ======================================================
-// branchFilter가 있는 대상은 해당 지점명이 포함된 문의에만 알림을 전송합니다.
-const TELEGRAM_TARGETS = [
-    { botToken: "8613163185:AAGBPtBj6m8Fuo3e_390gZ0GvVg3kDfOfgw", chatId: "8478291658" },
-    { botToken: "8227613945:AAGntDtJAN0GTo1_JX6vvE3yVCP-j8pG04s", chatId: "8789976868" },
-    { botToken: "8675992386:AAHrUbQEYNQTumuWVeoQ4e6CHT0nhptleEI", chatId: "8536069067" },
-    { botToken: "8398245193:AAFlCglw3618rF5Ko09aryFXzGMxJ_MLvVo", chatId: "8256627306", branchFilter: "삼산" }
-];
-
-async function sendTelegramNotification(inquiry) {
-    const message = `<b>🔔 [에브라임 - ${inquiry.category}] 새로운 문의 접수</b>\n\n` +
-                    `📍 <b>지점:</b> ${inquiry.branch}\n` +
-                    `👤 <b>카테고리:</b> ${inquiry.category}\n` +
-                    `💺 <b>좌석/구역:</b> ${inquiry.seat}\n` +
-                    `📞 <b>연락처:</b> ${inquiry.phone || '미입력'}\n` +
-                    `📝 <b>내용:</b> ${inquiry.content}\n` +
-                    `⏰ <b>시간:</b> ${inquiry.time}`;
-
-    for (const { botToken, chatId, branchFilter } of TELEGRAM_TARGETS) {
-        // 지점 필터가 지정된 대상은 해당 지점 문의만 전송
-        if (branchFilter && !(inquiry.branch || "").includes(branchFilter)) continue;
-        try {
-            await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    chat_id: chatId,
-                    text: message,
-                    parse_mode: 'HTML'
-                })
-            });
-        } catch (e) {
-            console.error("Telegram 알림 전송 실패 (ID: " + chatId + "):", e);
-        }
-    }
+// 텔레그램 토큰은 브라우저에 두지 않습니다. /api/notify(Cloudflare Pages Functions)가 서버에서 전송합니다.
+function notifyManagers(inquiry) {
+    const { branch, category, seat, phone, content, time } = inquiry;
+    fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ branch, category, seat, phone, content, time }),
+        keepalive: true
+    }).catch((e) => console.error("알림 전송 실패:", e));
 }
+
+// ======================================================
+// 🛒 쿠팡 파트너스 링크
+// ======================================================
+function coupangLink(pageKey, itemId, vendorItemId, subid) {
+    return `https://link.coupang.com/re/AFFSDP?lptag=AF4166987&pageKey=${pageKey}&itemId=${itemId}&vendorItemId=${vendorItemId}&subid=${subid}`;
+}
+const COUPANG_SUB_DESK_URL = coupangLink('9305671003', '27569813681', '94533695067', 'escing-sub-desk');
 
 let currentBranch = "";
 let activeSubScreen = "";
 let myInquiryKeys = JSON.parse(sessionStorage.getItem('myInquiryKeys') || '[]');
-let allInquiries = {};
 
-// Firebase 실시간 데이터 수신
-onValue(query(inquiriesRef, orderByChild('timestamp')), (snapshot) => {
-    allInquiries = {};
-    snapshot.forEach((child) => {
-        allInquiries[child.key] = child.val();
-    });
-});
+// 내 문의는 접수 시 받은 키로만 단건 조회합니다. (전체 목록은 브라우저에서 읽지 않음)
+async function fetchMyInquiries() {
+    const results = await Promise.all(myInquiryKeys.map(async (key) => {
+        try {
+            const snap = await get(ref(db, 'inquiries/' + key));
+            return snap.exists() ? snap.val() : null;
+        } catch (e) {
+            console.error(e);
+            return null;
+        }
+    }));
+    return results.filter(Boolean);
+}
 
 // ---- 데이터 정의 ----
 const commonPricingArray = [
@@ -195,8 +183,8 @@ window.openSubScreen = function(screenId) {
     if(screenId === 'screen-room') { window.renderRoomInfo(); }
     if(screenId === 'screen-faq') { window.renderWifiInfo(); }
     
-    // 하위 메뉴 배너 삽입 (최초 1회, 정보성 페이지 제외)
-    const informationalScreens = ['screen-about', 'screen-privacy', 'screen-terms', 'screen-mypage', 'screen-guide'];
+    // 하위 메뉴 배너 삽입 (최초 1회, 정보성 페이지·불편접수·요금·필수템 화면 제외)
+    const informationalScreens = ['screen-about', 'screen-privacy', 'screen-terms', 'screen-mypage', 'screen-guide', 'screen-complain', 'screen-payment', 'screen-picks'];
     const screen = document.getElementById(screenId);
     
     if (!informationalScreens.includes(screenId) && !screen.querySelector('.promo-banner-container')) {
@@ -213,9 +201,9 @@ window.openSubScreen = function(screenId) {
                             <span class="promo-badge">응원</span>
                             <span class="promo-text">✨ 당신의 찬란한 꿈을 응원합니다.<br>오늘도 에브라임과 함께!</span>
                         </div>
-                        <div class="promo-slide promo-bg-3" onclick="window.open('https://link.coupang.com/a/edUJG5', '_blank')">
+                        <div class="promo-slide promo-bg-3" onclick="window.openCoupangSubBanner()">
                             <span class="promo-badge">Shop</span>
-                            <span class="promo-text">📖 집중력 UP! 학습 필수템<br>에브라임 추천 아이템 보러가기</span>
+                            <span class="promo-text">📖 책도 필기도 눈높이로<br>접이식 독서대 보러가기</span>
                         </div>
                     </div>
                 </div>
@@ -228,6 +216,8 @@ window.openSubScreen = function(screenId) {
     activeSubScreen = screenId;
     history.pushState({ page: 'sub', id: screenId }, '', '#' + screenId);
 };
+
+window.openCoupangSubBanner = function() { window.open(COUPANG_SUB_DESK_URL, '_blank', 'noopener'); };
 
 window.goBackAction = function() { history.back(); };
 
@@ -254,10 +244,10 @@ document.addEventListener('keydown', function(event) {
     if (event.key === 'Backspace') { event.preventDefault(); if (activeSubScreen !== "" || currentBranch !== "") { history.back(); } }
 });
 
-window.openMyPage = function() {
+window.openMyPage = async function() {
     const listContainer = document.getElementById('mypage-list');
     listContainer.innerHTML = '';
-    const myItems = myInquiryKeys.map(k => allInquiries[k]).filter(Boolean).reverse();
+    const myItems = (await fetchMyInquiries()).reverse();
     if (myItems.length === 0) {
         listContainer.innerHTML = '<div class="empty-history"><i class="far fa-folder-open" style="font-size: 2.5rem; color: #E0E0E0; margin-bottom: 15px; display:block;"></i>아직 문의 또는 요청하신 내역이 없습니다.</div>';
     } else {
@@ -266,7 +256,7 @@ window.openMyPage = function() {
             const badgeClass = item.status === 'PENDING' ? 'badge-pending' : 'badge-completed';
             const card = document.createElement('div');
             card.className = 'history-card';
-            card.innerHTML = `<div class="history-header"><span class="history-branch">${item.branch} · ${item.category}</span><span class="history-time">${item.time}</span></div><div class="history-body"><div class="history-content">${item.content} <br><span style="font-size:0.8rem; color:#9E9E9E;">(좌석/구역: ${item.seat}${item.phone ? ` · 연락처: ${item.phone}` : ''})</span></div><div class="history-badge ${badgeClass}">${statusText}</div></div>`;
+            card.innerHTML = `<div class="history-header"><span class="history-branch">${escapeHtml(item.branch)} · ${escapeHtml(item.category)}</span><span class="history-time">${escapeHtml(item.time)}</span></div><div class="history-body"><div class="history-content">${escapeHtml(item.content)} <br><span style="font-size:0.8rem; color:#9E9E9E;">(좌석/구역: ${escapeHtml(item.seat)}${item.phone ? ` · 연락처: ${escapeHtml(item.phone)}` : ''})</span></div><div class="history-badge ${badgeClass}">${statusText}</div></div>`;
             listContainer.appendChild(card);
         });
     }
@@ -292,8 +282,8 @@ async function saveInquiry(newInquiry, btnId, successMsg) {
     try {
         const newRef = await push(inquiriesRef, { ...newInquiry, timestamp: Date.now() });
         
-        // 텔레그램 알림 전송 (비동기)
-        sendTelegramNotification(newInquiry);
+        // 관리자 알림 전송 (응답을 기다리지 않음)
+        notifyManagers(newInquiry);
 
         myInquiryKeys.push(newRef.key);
         sessionStorage.setItem('myInquiryKeys', JSON.stringify(myInquiryKeys));
