@@ -121,6 +121,20 @@ const branchPricingData = { '계양직영점': commonPricingArray, '박촌역점
 const branchRoomData = { '계양직영점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" }, { title: "스터디룸2 (6인)", desc: "1시간 10,000원", icon: "fas fa-users-cog" } ], '박촌역점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '부천상동점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '부천신중동점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '부평삼산점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '원당점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '방화점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '도화점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '검암점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '논현점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '영종점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], 'default': [ { title: "안내", desc: "스터디룸 정보 준비 중", icon: "fas fa-info-circle" } ] };
 const branchWifiData = { '계양직영점': 'hello1234', '박촌역점': 'escbc0909', '부천상동점': 'escsd0909', '부천신중동점': 'escjd0909', '부평삼산점': 'escss0909', '원당점': '안내 데스크 문의', '방화점': '안내 데스크 문의', '도화점': '안내 데스크 문의', '검암점': '안내 데스크 문의', '논현점': '안내 데스크 문의', '영종점': '안내 데스크 문의', 'default': '안내 데스크 문의' };
 
+// ---- 화면 표시용 지점명 ----
+// 내부 키(위 데이터·inquiries DB의 branch 값)는 기존 이름을 그대로 유지하고,
+// 화면에 보이는 이름만 여기서 매핑한다.
+const BRANCH_DISPLAY_NAME = {
+    '원당점': '인천원당점',
+    '방화점': '강서방화점',
+    '검암점': '인천검암점',
+    '논현점': '인천논현점',
+    '영종점': '영종하늘도시점'
+};
+function branchDisplayName(branchKey) {
+    return BRANCH_DISPLAY_NAME[branchKey] || branchKey;
+}
+
 // ---- 초기화 및 이벤트 리스너 ----
 document.addEventListener('DOMContentLoaded', () => {
     // 앞 페이지 프로모션 배너 자동 페이드 전환
@@ -140,14 +154,14 @@ document.addEventListener('DOMContentLoaded', () => {
 // ---- 전역 함수 정의 (window 객체에 할당) ----
 window.goToMain = function(branchName) {
     currentBranch = branchName;
-    document.getElementById('display-branch').innerText = branchName;
+    document.getElementById('display-branch').innerText = branchDisplayName(branchName);
     document.getElementById('screen-branch').classList.remove('active');
     setTimeout(() => { document.getElementById('screen-main').classList.add('active'); }, 100);
     history.pushState({ page: 'main' }, '', '#main');
 };
 
 window.renderPaymentInfo = function() {
-    document.getElementById('display-price-branch').innerText = currentBranch;
+    document.getElementById('display-price-branch').innerText = branchDisplayName(currentBranch);
     const container = document.getElementById('payment-content-area');
     container.innerHTML = '';
     const pricingData = branchPricingData[currentBranch] || branchPricingData['default'];
@@ -159,7 +173,7 @@ window.renderPaymentInfo = function() {
 };
 
 window.renderRoomInfo = function() {
-    document.getElementById('display-room-branch').innerText = currentBranch;
+    document.getElementById('display-room-branch').innerText = branchDisplayName(currentBranch);
     const container = document.getElementById('room-content-area');
     container.innerHTML = '';
     const roomData = branchRoomData[currentBranch] || branchRoomData['default'];
@@ -296,7 +310,7 @@ window.submitComplain = async function() {
     let content = typeVal.replace(/\[.*?\]\s*/, '');
     if (detailVal) content += " - " + detailVal;
     const newInquiry = { id: Date.now().toString().slice(-6), branch: currentBranch, category, seat: seatVal, content, phone: phoneVal || "", time: getFormattedDateTime(), status: 'PENDING' };
-    await saveInquiry(newInquiry, 'btn-complain', `[${currentBranch}]\n관리자에게 긴급 알림이 전송되었습니다.\n신속하게 조치하겠습니다.`);
+    await saveInquiry(newInquiry, 'btn-complain', `[${branchDisplayName(currentBranch)}]\n관리자에게 긴급 알림이 전송되었습니다.\n신속하게 조치하겠습니다.`);
 };
 
 // ======================================================
@@ -311,7 +325,7 @@ window.openChatbot = function() {
         chatbotInitialized = true;
         const msgs = document.getElementById('chatbot-messages');
         msgs.innerHTML = '';
-        addBotMessage(`안녕하세요! <b>${currentBranch}</b> 에브라임 AI 안내입니다. 😊\n무엇이든 편하게 물어보세요.`);
+        addBotMessage(`안녕하세요! <b>${branchDisplayName(currentBranch)}</b> 에브라임 AI 안내입니다. 😊\n무엇이든 편하게 물어보세요.`);
         setTimeout(() => addQuickReplies(['요금 안내', '와이파이', '스터디룸', '사물함', '이용 시간', '불편 접수']), 400);
     }
     setTimeout(() => document.getElementById('chatbot-input').focus(), 400);
@@ -403,11 +417,12 @@ function showTypingThenReply(html, quickReplies) {
 
 function getChatbotResponse(input) {
     const q = input.toLowerCase().replace(/\s/g, '');
-    const branch = currentBranch;
+    const branchKey = currentBranch;
+    const branch = branchDisplayName(branchKey);
 
     // 요금 관련
     if (q.includes('요금') || q.includes('가격') || q.includes('얼마') || q.includes('이용권') || q.includes('price')) {
-        const data = branchPricingData[branch] || branchPricingData['default'];
+        const data = branchPricingData[branchKey] || branchPricingData['default'];
         let reply = `<b>${branch} 요금 안내</b>\n\n`;
         data.forEach(section => {
             reply += `<b>${section.title}</b>\n`;
@@ -424,7 +439,7 @@ function getChatbotResponse(input) {
 
     // 와이파이
     if (q.includes('와이파이') || q.includes('wifi') || q.includes('비번') || q.includes('비밀번호') || q.includes('인터넷')) {
-        const pw = branchWifiData[branch] || branchWifiData['default'];
+        const pw = branchWifiData[branchKey] || branchWifiData['default'];
         return {
             text: `<b>${branch} Wi-Fi 정보</b>\n\n📶 <b>SSID:</b> ephraim01 ~ 04\n🔑 <b>비밀번호:</b> <b>${pw}</b>\n\n접속이 안 되시면 불편 접수를 이용해 주세요.`,
             quick: ['요금 안내', '스터디룸', '불편 접수', '처음으로']
@@ -433,7 +448,7 @@ function getChatbotResponse(input) {
 
     // 스터디룸
     if (q.includes('스터디룸') || q.includes('스터디') || q.includes('룸') || q.includes('예약')) {
-        const rooms = branchRoomData[branch] || branchRoomData['default'];
+        const rooms = branchRoomData[branchKey] || branchRoomData['default'];
         let reply = `<b>${branch} 스터디룸 안내</b>\n\n`;
         rooms.forEach(room => {
             reply += `📌 <b>${room.title}</b>\n${room.desc}\n\n`;
@@ -554,5 +569,5 @@ window.submitForm = async function(screenId, category, selectId, detailId, seatI
     else if (!selectVal && detailVal) content = detailVal;
     const btnId = { 'screen-payment': 'btn-payment', 'screen-room': 'btn-room', 'screen-locker': 'btn-locker', 'screen-inquiry': 'btn-inquiry' }[screenId] || '';
     const newInquiry = { id: Date.now().toString().slice(-6), branch: currentBranch, category, seat: seatVal || "N/A", content, phone: phoneVal || "", time: getFormattedDateTime(), status: 'PENDING' };
-    await saveInquiry(newInquiry, btnId, `[${currentBranch}]\n성공적으로 접수되었습니다.\n관리자가 확인 후 안내해 드리겠습니다.`);
+    await saveInquiry(newInquiry, btnId, `[${branchDisplayName(currentBranch)}]\n성공적으로 접수되었습니다.\n관리자가 확인 후 안내해 드리겠습니다.`);
 };
