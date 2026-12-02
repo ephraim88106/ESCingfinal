@@ -5,13 +5,13 @@ import { getDatabase, ref, push, get, onValue, query, orderByChild } from "https
 // 🔥 Firebase Configuration
 // ======================================================
 const firebaseConfig = {
-    apiKey: "AIzaSyCt-HiQkDoeAxnJN7VwsmEpoxwWQmCC69E",
-    authDomain: "esc-info-86e12.firebaseapp.com",
-    databaseURL: "https://esc-info-86e12-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "esc-info-86e12",
-    storageBucket: "esc-info-86e12.firebasestorage.app",
-    messagingSenderId: "411200026634",
-    appId: "1:411200026634:web:afd8074af0d02ee93087f3"
+    apiKey: "AIzaSyBMcCDKtyy88qdyHEgpJh-UnPY_e-SglXA",
+    authDomain: "esc-info-92948.firebaseapp.com",
+    databaseURL: "https://esc-info-92948-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "esc-info-92948",
+    storageBucket: "esc-info-92948.firebasestorage.app",
+    messagingSenderId: "272216321939",
+    appId: "1:272216321939:web:4aaf3d0c4aabe23ce50266"
 };
 
 const app = initializeApp(firebaseConfig);

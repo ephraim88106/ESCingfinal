@@ -1,7 +1,7 @@
 // Firebase RTDB 서버 접근: 서비스 계정(env.FIREBASE_SERVICE_ACCOUNT)으로 OAuth 토큰을 받아 REST 호출.
 // 서비스 계정 토큰은 보안 규칙을 우회하므로, 반드시 관리자 세션 검증 뒤에서만 호출한다.
 
-const DEFAULT_DB_URL = 'https://esc-info-86e12-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DEFAULT_DB_URL = 'https://esc-info-92948-default-rtdb.asia-southeast1.firebasedatabase.app';
 const SCOPE = 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const enc = new TextEncoder();
