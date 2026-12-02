@@ -71,27 +71,24 @@
         .content::-webkit-scrollbar { width: 0px; }
         
         .promo-banner-container { width: 100%; height: 70px; border-radius: 16px; overflow: hidden; margin-bottom: 25px; position: relative; box-shadow: var(--shadow-light); }
-        .promo-slider { display: flex; width: 300%; height: 100%; animation: slidePromo 12s infinite var(--premium-easing); }
-        .promo-slide { width: 33.333%; height: 100%; display: flex; align-items: center; padding: 0 20px; box-sizing: border-box; color: white; cursor: pointer; transition: opacity 0.2s; }
+        .promo-slider { display: flex; width: 200%; height: 100%; animation: slidePromo 12s infinite var(--premium-easing); }
+        .promo-slide { width: 50%; height: 100%; display: flex; align-items: center; padding: 0 20px; box-sizing: border-box; color: white; cursor: pointer; transition: opacity 0.2s; }
         .promo-slide:active { opacity: 0.9; }
         .promo-badge { background: rgba(255,255,255,0.25); padding: 4px 8px; border-radius: 6px; font-size: 0.65rem; font-weight: 700; margin-right: 12px; letter-spacing: 0.5px; }
         .promo-text { font-size: 0.85rem; font-weight: 500; letter-spacing: -0.3px; line-height: 1.4; }
         
         @keyframes slidePromo { 
-            0%, 28% { transform: translateX(0); } 
-            33.33%, 61.33% { transform: translateX(-33.333%); } 
-            66.66%, 94.66% { transform: translateX(-66.666%); } 
+            0%, 45% { transform: translateX(0); } 
+            50%, 95% { transform: translateX(-50%); } 
             100% { transform: translateX(0); } 
         }
 
         /* 프로모션 배경 클래스 */
         .promo-bg-1 { background: linear-gradient(135deg, #8D6E63, #5D4037); }
         .promo-bg-2 { background: linear-gradient(135deg, #A1887F, #795548); }
-        .promo-bg-3 { background: linear-gradient(135deg, #546E7A, #37474F); }
         .front-bg-1 { background: linear-gradient(135deg, #5D4037, #4E342E); }
         .front-bg-2 { background: linear-gradient(135deg, #4E342E, #6D4C41); }
         .front-bg-3 { background: linear-gradient(135deg, #6D4C41, #8D6E63); }
-        .front-bg-4 { background: linear-gradient(135deg, #8D6E63, #5D4037); }
         .front-bg-5 { background: linear-gradient(135deg, #4E342E, #795548); }
 
         .coupang-disclaimer { font-size: 0.55rem; color: #BBB; text-align: center; margin-top: -20px; margin-bottom: 25px; padding: 0 20px; line-height: 1.2; word-break: keep-all; }
@@ -378,13 +375,8 @@
                             <span class="promo-badge">🌱 성장</span>
                             <span class="promo-text">매일 1%씩 나아지면<br>1년 후 37배 성장합니다.</span>
                         </div>
-                        <div class="front-promo-slide front-bg-4" onclick="window.open('https://link.coupang.com/re/AFFSDP?lptag=AF4166987&amp;pageKey=8209698565&amp;itemId=23560151797&amp;vendorItemId=90783514009&amp;subid=escing-front-timer', '_blank', 'noopener')">
-                            <span class="promo-badge">Shop</span>
-                            <span class="promo-text">⏱️ 25분은 화면 밖에서<br>무소음 뽀모도로 타이머 보러가기</span>
-                        </div>
                     </div>
                 </div>
-                <div class="coupang-disclaimer">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
 
                 <div class="footer">
                     <div class="footer-links">
@@ -448,13 +440,8 @@
                             <span class="promo-badge">Values</span>
                             <span class="promo-text">✨ 최적의 몰입 환경 제공<br>에브라임 철학 자세히 보기</span>
                         </div>
-                        <div class="promo-slide promo-bg-3" onclick="window.open('https://link.coupang.com/re/AFFSDP?lptag=AF4166987&amp;pageKey=6159950381&amp;itemId=11948008563&amp;vendorItemId=3299873959&amp;subid=escing-main-mouse', '_blank', 'noopener')">
-                            <span class="promo-badge">Shop</span>
-                            <span class="promo-text">🖱️ 옆자리까지 들리지 않는 클릭<br>무소음 무선 마우스 보러가기</span>
-                        </div>
                     </div>
                 </div>
-                <div class="coupang-disclaimer">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
                 <div class="picks-entry" onclick="openSubScreen('screen-picks')">에브라임이 고른 공부 필수템 보기 →</div>
 
 

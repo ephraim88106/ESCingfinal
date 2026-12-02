@@ -78,14 +78,6 @@ function notifyManagers(inquiry) {
     }).catch((e) => console.error("알림 전송 실패:", e));
 }
 
-// ======================================================
-// 🛒 쿠팡 파트너스 링크
-// ======================================================
-function coupangLink(pageKey, itemId, vendorItemId, subid) {
-    return `https://link.coupang.com/re/AFFSDP?lptag=AF4166987&pageKey=${pageKey}&itemId=${itemId}&vendorItemId=${vendorItemId}&subid=${subid}`;
-}
-const COUPANG_SUB_DESK_URL = coupangLink('9305671003', '27569813681', '94533695067', 'escing-sub-desk');
-
 let currentBranch = "";
 let activeSubScreen = "";
 let myInquiryKeys = JSON.parse(sessionStorage.getItem('myInquiryKeys') || '[]');
@@ -201,13 +193,8 @@ window.openSubScreen = function(screenId) {
                             <span class="promo-badge">응원</span>
                             <span class="promo-text">✨ 당신의 찬란한 꿈을 응원합니다.<br>오늘도 에브라임과 함께!</span>
                         </div>
-                        <div class="promo-slide promo-bg-3" onclick="window.openCoupangSubBanner()">
-                            <span class="promo-badge">Shop</span>
-                            <span class="promo-text">📖 책도 필기도 눈높이로<br>접이식 독서대 보러가기</span>
-                        </div>
                     </div>
-                </div>
-                <div class="coupang-disclaimer">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>`;
+                </div>`;
             contentDiv.insertAdjacentHTML('afterbegin', bannerHtml);
         }
     }
@@ -216,8 +203,6 @@ window.openSubScreen = function(screenId) {
     activeSubScreen = screenId;
     history.pushState({ page: 'sub', id: screenId }, '', '#' + screenId);
 };
-
-window.openCoupangSubBanner = function() { window.open(COUPANG_SUB_DESK_URL, '_blank', 'noopener'); };
 
 window.goBackAction = function() { history.back(); };
 
