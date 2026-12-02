@@ -1,0 +1,10 @@
+# 공개에서 삭제한 내부 문서·설정 파일은 CDN 캐시에 남아 있어도 접근되지 않도록 404로 고정
+/blueprint.md /404.html 404
+/GEMINI.md /404.html 404
+/firebase.json /404.html 404
+/.firebaserc /404.html 404
+
+# 개발 도구 설정 파일
+/.idx/* /404.html 404
+/.vscode/* /404.html 404
+/.gitignore /404.html 404
