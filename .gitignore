@@ -9,3 +9,8 @@ firebase-debug.log
 # OS
 .DS_Store
 Thumbs.db
+
+# Cloudflare 로컬 개발용 비밀값 (커밋 금지)
+.dev.vars
+.wrangler/
+node_modules/

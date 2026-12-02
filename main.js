@@ -1,17 +1,17 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, push, onValue, query, orderByChild } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, push, get, onValue, query, orderByChild } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // ======================================================
 // 🔥 Firebase Configuration
 // ======================================================
 const firebaseConfig = {
-    apiKey: "AIzaSyCt-HiQkDoeAxnJN7VwsmEpoxwWQmCC69E",
-    authDomain: "esc-info-86e12.firebaseapp.com",
-    databaseURL: "https://esc-info-86e12-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "esc-info-86e12",
-    storageBucket: "esc-info-86e12.firebasestorage.app",
-    messagingSenderId: "411200026634",
-    appId: "1:411200026634:web:afd8074af0d02ee93087f3"
+    apiKey: "AIzaSyBMcCDKtyy88qdyHEgpJh-UnPY_e-SglXA",
+    authDomain: "esc-info-92948.firebaseapp.com",
+    databaseURL: "https://esc-info-92948-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "esc-info-92948",
+    storageBucket: "esc-info-92948.firebasestorage.app",
+    messagingSenderId: "272216321939",
+    appId: "1:272216321939:web:4aaf3d0c4aabe23ce50266"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -65,56 +65,36 @@ function escapeHtml(s) {
 }
 
 // ======================================================
-// ✈️ Telegram Notification Configuration
+// ✈️ 관리자 알림 (서버 경유)
 // ======================================================
-// branchFilter가 있는 대상은 해당 지점명이 포함된 문의에만 알림을 전송합니다.
-const TELEGRAM_TARGETS = [
-    { botToken: "8613163185:AAGBPtBj6m8Fuo3e_390gZ0GvVg3kDfOfgw", chatId: "8478291658" },
-    { botToken: "8227613945:AAGntDtJAN0GTo1_JX6vvE3yVCP-j8pG04s", chatId: "8789976868" },
-    { botToken: "8675992386:AAHrUbQEYNQTumuWVeoQ4e6CHT0nhptleEI", chatId: "8536069067" },
-    { botToken: "8398245193:AAFlCglw3618rF5Ko09aryFXzGMxJ_MLvVo", chatId: "8256627306", branchFilter: "삼산" }
-];
-
-async function sendTelegramNotification(inquiry) {
-    const message = `<b>🔔 [에브라임 - ${inquiry.category}] 새로운 문의 접수</b>\n\n` +
-                    `📍 <b>지점:</b> ${inquiry.branch}\n` +
-                    `👤 <b>카테고리:</b> ${inquiry.category}\n` +
-                    `💺 <b>좌석/구역:</b> ${inquiry.seat}\n` +
-                    `📞 <b>연락처:</b> ${inquiry.phone || '미입력'}\n` +
-                    `📝 <b>내용:</b> ${inquiry.content}\n` +
-                    `⏰ <b>시간:</b> ${inquiry.time}`;
-
-    for (const { botToken, chatId, branchFilter } of TELEGRAM_TARGETS) {
-        // 지점 필터가 지정된 대상은 해당 지점 문의만 전송
-        if (branchFilter && !(inquiry.branch || "").includes(branchFilter)) continue;
-        try {
-            await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    chat_id: chatId,
-                    text: message,
-                    parse_mode: 'HTML'
-                })
-            });
-        } catch (e) {
-            console.error("Telegram 알림 전송 실패 (ID: " + chatId + "):", e);
-        }
-    }
+// 텔레그램 토큰은 브라우저에 두지 않습니다. /api/notify(Cloudflare Pages Functions)가 서버에서 전송합니다.
+function notifyManagers(inquiry) {
+    const { branch, category, seat, phone, content, time } = inquiry;
+    fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ branch, category, seat, phone, content, time }),
+        keepalive: true
+    }).catch((e) => console.error("알림 전송 실패:", e));
 }
 
 let currentBranch = "";
 let activeSubScreen = "";
 let myInquiryKeys = JSON.parse(sessionStorage.getItem('myInquiryKeys') || '[]');
-let allInquiries = {};
 
-// Firebase 실시간 데이터 수신
-onValue(query(inquiriesRef, orderByChild('timestamp')), (snapshot) => {
-    allInquiries = {};
-    snapshot.forEach((child) => {
-        allInquiries[child.key] = child.val();
-    });
-});
+// 내 문의는 접수 시 받은 키로만 단건 조회합니다. (전체 목록은 브라우저에서 읽지 않음)
+async function fetchMyInquiries() {
+    const results = await Promise.all(myInquiryKeys.map(async (key) => {
+        try {
+            const snap = await get(ref(db, 'inquiries/' + key));
+            return snap.exists() ? snap.val() : null;
+        } catch (e) {
+            console.error(e);
+            return null;
+        }
+    }));
+    return results.filter(Boolean);
+}
 
 // ---- 데이터 정의 ----
 const commonPricingArray = [
@@ -141,6 +121,20 @@ const branchPricingData = { '계양직영점': commonPricingArray, '박촌역점
 const branchRoomData = { '계양직영점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" }, { title: "스터디룸2 (6인)", desc: "1시간 10,000원", icon: "fas fa-users-cog" } ], '박촌역점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '부천상동점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '부천신중동점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '부평삼산점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '원당점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '방화점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '도화점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '검암점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '논현점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], '영종점': [ { title: "스터디룸1 (4인)", desc: "1시간 7,000원", icon: "fas fa-users" } ], 'default': [ { title: "안내", desc: "스터디룸 정보 준비 중", icon: "fas fa-info-circle" } ] };
 const branchWifiData = { '계양직영점': 'hello1234', '박촌역점': 'escbc0909', '부천상동점': 'escsd0909', '부천신중동점': 'escjd0909', '부평삼산점': 'escss0909', '원당점': '안내 데스크 문의', '방화점': '안내 데스크 문의', '도화점': '안내 데스크 문의', '검암점': '안내 데스크 문의', '논현점': '안내 데스크 문의', '영종점': '안내 데스크 문의', 'default': '안내 데스크 문의' };
 
+// ---- 화면 표시용 지점명 ----
+// 내부 키(위 데이터·inquiries DB의 branch 값)는 기존 이름을 그대로 유지하고,
+// 화면에 보이는 이름만 여기서 매핑한다.
+const BRANCH_DISPLAY_NAME = {
+    '원당점': '인천원당점',
+    '방화점': '강서방화점',
+    '검암점': '인천검암점',
+    '논현점': '인천논현점',
+    '영종점': '영종하늘도시점'
+};
+function branchDisplayName(branchKey) {
+    return BRANCH_DISPLAY_NAME[branchKey] || branchKey;
+}
+
 // ---- 초기화 및 이벤트 리스너 ----
 document.addEventListener('DOMContentLoaded', () => {
     // 앞 페이지 프로모션 배너 자동 페이드 전환
@@ -160,14 +154,14 @@ document.addEventListener('DOMContentLoaded', () => {
 // ---- 전역 함수 정의 (window 객체에 할당) ----
 window.goToMain = function(branchName) {
     currentBranch = branchName;
-    document.getElementById('display-branch').innerText = branchName;
+    document.getElementById('display-branch').innerText = branchDisplayName(branchName);
     document.getElementById('screen-branch').classList.remove('active');
     setTimeout(() => { document.getElementById('screen-main').classList.add('active'); }, 100);
     history.pushState({ page: 'main' }, '', '#main');
 };
 
 window.renderPaymentInfo = function() {
-    document.getElementById('display-price-branch').innerText = currentBranch;
+    document.getElementById('display-price-branch').innerText = branchDisplayName(currentBranch);
     const container = document.getElementById('payment-content-area');
     container.innerHTML = '';
     const pricingData = branchPricingData[currentBranch] || branchPricingData['default'];
@@ -179,7 +173,7 @@ window.renderPaymentInfo = function() {
 };
 
 window.renderRoomInfo = function() {
-    document.getElementById('display-room-branch').innerText = currentBranch;
+    document.getElementById('display-room-branch').innerText = branchDisplayName(currentBranch);
     const container = document.getElementById('room-content-area');
     container.innerHTML = '';
     const roomData = branchRoomData[currentBranch] || branchRoomData['default'];
@@ -195,8 +189,8 @@ window.openSubScreen = function(screenId) {
     if(screenId === 'screen-room') { window.renderRoomInfo(); }
     if(screenId === 'screen-faq') { window.renderWifiInfo(); }
     
-    // 하위 메뉴 배너 삽입 (최초 1회, 정보성 페이지 제외)
-    const informationalScreens = ['screen-about', 'screen-privacy', 'screen-terms', 'screen-mypage', 'screen-guide'];
+    // 하위 메뉴 배너 삽입 (최초 1회, 정보성 페이지·불편접수·요금·필수템 화면 제외)
+    const informationalScreens = ['screen-about', 'screen-privacy', 'screen-terms', 'screen-mypage', 'screen-guide', 'screen-complain', 'screen-payment', 'screen-picks'];
     const screen = document.getElementById(screenId);
     
     if (!informationalScreens.includes(screenId) && !screen.querySelector('.promo-banner-container')) {
@@ -213,13 +207,8 @@ window.openSubScreen = function(screenId) {
                             <span class="promo-badge">응원</span>
                             <span class="promo-text">✨ 당신의 찬란한 꿈을 응원합니다.<br>오늘도 에브라임과 함께!</span>
                         </div>
-                        <div class="promo-slide promo-bg-3" onclick="window.open('https://link.coupang.com/a/edUJG5', '_blank')">
-                            <span class="promo-badge">Shop</span>
-                            <span class="promo-text">📖 집중력 UP! 학습 필수템<br>에브라임 추천 아이템 보러가기</span>
-                        </div>
                     </div>
-                </div>
-                <div class="coupang-disclaimer">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>`;
+                </div>`;
             contentDiv.insertAdjacentHTML('afterbegin', bannerHtml);
         }
     }
@@ -254,10 +243,10 @@ document.addEventListener('keydown', function(event) {
     if (event.key === 'Backspace') { event.preventDefault(); if (activeSubScreen !== "" || currentBranch !== "") { history.back(); } }
 });
 
-window.openMyPage = function() {
+window.openMyPage = async function() {
     const listContainer = document.getElementById('mypage-list');
     listContainer.innerHTML = '';
-    const myItems = myInquiryKeys.map(k => allInquiries[k]).filter(Boolean).reverse();
+    const myItems = (await fetchMyInquiries()).reverse();
     if (myItems.length === 0) {
         listContainer.innerHTML = '<div class="empty-history"><i class="far fa-folder-open" style="font-size: 2.5rem; color: #E0E0E0; margin-bottom: 15px; display:block;"></i>아직 문의 또는 요청하신 내역이 없습니다.</div>';
     } else {
@@ -266,7 +255,7 @@ window.openMyPage = function() {
             const badgeClass = item.status === 'PENDING' ? 'badge-pending' : 'badge-completed';
             const card = document.createElement('div');
             card.className = 'history-card';
-            card.innerHTML = `<div class="history-header"><span class="history-branch">${item.branch} · ${item.category}</span><span class="history-time">${item.time}</span></div><div class="history-body"><div class="history-content">${item.content} <br><span style="font-size:0.8rem; color:#9E9E9E;">(좌석/구역: ${item.seat}${item.phone ? ` · 연락처: ${item.phone}` : ''})</span></div><div class="history-badge ${badgeClass}">${statusText}</div></div>`;
+            card.innerHTML = `<div class="history-header"><span class="history-branch">${escapeHtml(item.branch)} · ${escapeHtml(item.category)}</span><span class="history-time">${escapeHtml(item.time)}</span></div><div class="history-body"><div class="history-content">${escapeHtml(item.content)} <br><span style="font-size:0.8rem; color:#9E9E9E;">(좌석/구역: ${escapeHtml(item.seat)}${item.phone ? ` · 연락처: ${escapeHtml(item.phone)}` : ''})</span></div><div class="history-badge ${badgeClass}">${statusText}</div></div>`;
             listContainer.appendChild(card);
         });
     }
@@ -292,8 +281,8 @@ async function saveInquiry(newInquiry, btnId, successMsg) {
     try {
         const newRef = await push(inquiriesRef, { ...newInquiry, timestamp: Date.now() });
         
-        // 텔레그램 알림 전송 (비동기)
-        sendTelegramNotification(newInquiry);
+        // 관리자 알림 전송 (응답을 기다리지 않음)
+        notifyManagers(newInquiry);
 
         myInquiryKeys.push(newRef.key);
         sessionStorage.setItem('myInquiryKeys', JSON.stringify(myInquiryKeys));
@@ -321,7 +310,7 @@ window.submitComplain = async function() {
     let content = typeVal.replace(/\[.*?\]\s*/, '');
     if (detailVal) content += " - " + detailVal;
     const newInquiry = { id: Date.now().toString().slice(-6), branch: currentBranch, category, seat: seatVal, content, phone: phoneVal || "", time: getFormattedDateTime(), status: 'PENDING' };
-    await saveInquiry(newInquiry, 'btn-complain', `[${currentBranch}]\n관리자에게 긴급 알림이 전송되었습니다.\n신속하게 조치하겠습니다.`);
+    await saveInquiry(newInquiry, 'btn-complain', `[${branchDisplayName(currentBranch)}]\n관리자에게 긴급 알림이 전송되었습니다.\n신속하게 조치하겠습니다.`);
 };
 
 // ======================================================
@@ -336,7 +325,7 @@ window.openChatbot = function() {
         chatbotInitialized = true;
         const msgs = document.getElementById('chatbot-messages');
         msgs.innerHTML = '';
-        addBotMessage(`안녕하세요! <b>${currentBranch}</b> 에브라임 AI 안내입니다. 😊\n무엇이든 편하게 물어보세요.`);
+        addBotMessage(`안녕하세요! <b>${branchDisplayName(currentBranch)}</b> 에브라임 AI 안내입니다. 😊\n무엇이든 편하게 물어보세요.`);
         setTimeout(() => addQuickReplies(['요금 안내', '와이파이', '스터디룸', '사물함', '이용 시간', '불편 접수']), 400);
     }
     setTimeout(() => document.getElementById('chatbot-input').focus(), 400);
@@ -428,11 +417,12 @@ function showTypingThenReply(html, quickReplies) {
 
 function getChatbotResponse(input) {
     const q = input.toLowerCase().replace(/\s/g, '');
-    const branch = currentBranch;
+    const branchKey = currentBranch;
+    const branch = branchDisplayName(branchKey);
 
     // 요금 관련
     if (q.includes('요금') || q.includes('가격') || q.includes('얼마') || q.includes('이용권') || q.includes('price')) {
-        const data = branchPricingData[branch] || branchPricingData['default'];
+        const data = branchPricingData[branchKey] || branchPricingData['default'];
         let reply = `<b>${branch} 요금 안내</b>\n\n`;
         data.forEach(section => {
             reply += `<b>${section.title}</b>\n`;
@@ -449,7 +439,7 @@ function getChatbotResponse(input) {
 
     // 와이파이
     if (q.includes('와이파이') || q.includes('wifi') || q.includes('비번') || q.includes('비밀번호') || q.includes('인터넷')) {
-        const pw = branchWifiData[branch] || branchWifiData['default'];
+        const pw = branchWifiData[branchKey] || branchWifiData['default'];
         return {
             text: `<b>${branch} Wi-Fi 정보</b>\n\n📶 <b>SSID:</b> ephraim01 ~ 04\n🔑 <b>비밀번호:</b> <b>${pw}</b>\n\n접속이 안 되시면 불편 접수를 이용해 주세요.`,
             quick: ['요금 안내', '스터디룸', '불편 접수', '처음으로']
@@ -458,7 +448,7 @@ function getChatbotResponse(input) {
 
     // 스터디룸
     if (q.includes('스터디룸') || q.includes('스터디') || q.includes('룸') || q.includes('예약')) {
-        const rooms = branchRoomData[branch] || branchRoomData['default'];
+        const rooms = branchRoomData[branchKey] || branchRoomData['default'];
         let reply = `<b>${branch} 스터디룸 안내</b>\n\n`;
         rooms.forEach(room => {
             reply += `📌 <b>${room.title}</b>\n${room.desc}\n\n`;
@@ -579,5 +569,5 @@ window.submitForm = async function(screenId, category, selectId, detailId, seatI
     else if (!selectVal && detailVal) content = detailVal;
     const btnId = { 'screen-payment': 'btn-payment', 'screen-room': 'btn-room', 'screen-locker': 'btn-locker', 'screen-inquiry': 'btn-inquiry' }[screenId] || '';
     const newInquiry = { id: Date.now().toString().slice(-6), branch: currentBranch, category, seat: seatVal || "N/A", content, phone: phoneVal || "", time: getFormattedDateTime(), status: 'PENDING' };
-    await saveInquiry(newInquiry, btnId, `[${currentBranch}]\n성공적으로 접수되었습니다.\n관리자가 확인 후 안내해 드리겠습니다.`);
+    await saveInquiry(newInquiry, btnId, `[${branchDisplayName(currentBranch)}]\n성공적으로 접수되었습니다.\n관리자가 확인 후 안내해 드리겠습니다.`);
 };

@@ -252,85 +252,120 @@
     </div>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getDatabase, ref, onValue, update, remove, query, orderByChild, push, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-        // Auth Check
-        window.checkPassword = function() {
-            const pw = document.getElementById('admin-password').value;
-            if (pw === '12123ska') {
-                document.getElementById('login-overlay').style.display = 'none';
-                document.getElementById('admin-content').style.display = 'block';
-                sessionStorage.setItem('admin_auth_escing', 'true');
-            } else {
-                alert('비밀번호가 올바르지 않습니다.');
-            }
-        };
-
-        if (sessionStorage.getItem('admin_auth_escing') === 'true') {
-            document.getElementById('login-overlay').style.display = 'none';
-            document.getElementById('admin-content').style.display = 'block';
-        }
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyCt-HiQkDoeAxnJN7VwsmEpoxwWQmCC69E",
-            authDomain: "esc-info-86e12.firebaseapp.com",
-            databaseURL: "https://esc-info-86e12-default-rtdb.asia-southeast1.firebasedatabase.app",
-            projectId: "esc-info-86e12",
-            storageBucket: "esc-info-86e12.firebasestorage.app",
-            messagingSenderId: "411200026634",
-            appId: "1:411200026634:web:afd8074af0d02ee93087f3"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
-        const inquiriesRef = ref(db, 'inquiries');
-        const noticesRef = ref(db, 'notices');
-
-        // 공지사항 등록
-        window.postNotice = async function() {
-            const title = document.getElementById('notice-title').value.trim();
-            const content = document.getElementById('notice-content').value.trim();
-            if (!title || !content) { alert('제목과 내용을 모두 입력해주세요.'); return; }
-            const now = new Date();
-            const date = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-            try {
-                await push(noticesRef, { title, content, date, timestamp: now.getTime() });
-                document.getElementById('notice-title').value = '';
-                document.getElementById('notice-content').value = '';
-                alert('공지가 등록되었습니다.');
-            } catch (e) { alert('등록 실패: ' + e.message); }
-        };
-
-        window.deleteNotice = async function(key) {
-            if (!confirm('이 공지를 삭제하시겠습니까?')) return;
-            try { await remove(ref(db, 'notices/' + key)); } catch (e) { alert('삭제 실패: ' + e.message); }
-        };
+        // 관리자 화면은 Firebase에 직접 접속하지 않습니다.
+        // 로그인·민원·공지 모두 /api (Cloudflare Pages Functions) 를 거치며, 세션은 HttpOnly 쿠키로 유지됩니다.
+        const POLL_MS = 15000;
+        let pollTimer = null;
+        let allInquiries = [];
+        let filters = { branch: '전체', status: '전체', category: '전체' };
+        let noticeSeeded = false;
 
         function escapeHtml(s) {
             return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
 
-        // 공지 목록 실시간 표시 + 비어있으면 초기 공지 자동 시드
-        let noticeSeeded = false;
-        onValue(query(noticesRef, orderByChild('timestamp')), async (snap) => {
-            const notices = [];
-            snap.forEach((child) => notices.push({ key: child.key, ...child.val() }));
-            notices.reverse();
+        function setConnected(on) {
+            const badge = document.getElementById('conn-badge');
+            const text = document.getElementById('conn-text');
+            if (!badge || !text) return;
+            badge.className = on ? 'conn-badge on' : 'conn-badge';
+            text.textContent = on ? 'Connected' : 'Disconnected';
+        }
+
+        function showLogin() {
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            document.getElementById('login-overlay').style.display = '';
+            document.getElementById('admin-content').style.display = 'none';
+        }
+
+        function showAdmin() {
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('admin-content').style.display = 'block';
+            refreshAll();
+            if (!pollTimer) pollTimer = setInterval(refreshAll, POLL_MS);
+        }
+
+        async function api(path, method = 'GET', body) {
+            let res;
+            try {
+                res = await fetch(path, {
+                    method,
+                    credentials: 'same-origin',
+                    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+                    body: body === undefined ? undefined : JSON.stringify(body)
+                });
+            } catch (e) {
+                setConnected(false);
+                throw e;
+            }
+            if (res.status === 401 && path !== '/api/admin-auth') { showLogin(); throw new Error('로그인이 필요합니다.'); }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                if (path !== '/api/admin-auth') setConnected(false);
+                const err = new Error(data.error || ('HTTP ' + res.status));
+                err.status = res.status;
+                throw err;
+            }
+            setConnected(true);
+            return data;
+        }
+
+        // Auth
+        window.checkPassword = async function() {
+            const input = document.getElementById('admin-password');
+            try {
+                await api('/api/admin-auth', 'POST', { password: input.value });
+                input.value = '';
+                showAdmin();
+            } catch (e) {
+                if (e.status === 401) alert('비밀번호가 올바르지 않습니다.');
+                else if (e.status === 429) alert('로그인 시도가 너무 많습니다. 1분 뒤 다시 시도해 주세요.');
+                else if (e.status === 500) alert('서버에 관리자 비밀번호가 설정되지 않았습니다. (Cloudflare 환경변수 확인)');
+                else alert('로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+            }
+        };
+
+        sessionStorage.removeItem('admin_auth_escing'); // 예전 방식의 흔적 제거
+        api('/api/admin-auth').then(d => { if (d.authenticated) showAdmin(); }).catch(() => {});
+
+        async function refreshAll() {
+            await Promise.all([loadInquiries(), loadNotices()].map(p => p.catch(e => console.error(e.message))));
+        }
+
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && pollTimer) refreshAll(); });
+
+        // 공지사항
+        window.postNotice = async function() {
+            const title = document.getElementById('notice-title').value.trim();
+            const content = document.getElementById('notice-content').value.trim();
+            if (!title || !content) { alert('제목과 내용을 모두 입력해주세요.'); return; }
+            try {
+                await api('/api/admin/notices', 'POST', { title, content });
+                document.getElementById('notice-title').value = '';
+                document.getElementById('notice-content').value = '';
+                alert('공지가 등록되었습니다.');
+                await loadNotices();
+            } catch (e) { alert('등록 실패: ' + e.message); }
+        };
+
+        window.deleteNotice = async function(key) {
+            if (!confirm('이 공지를 삭제하시겠습니까?')) return;
+            try { await api('/api/admin/notices', 'DELETE', { key }); await loadNotices(); } catch (e) { alert('삭제 실패: ' + e.message); }
+        };
+
+        // 공지 목록 표시 + 비어있으면 초기 공지 자동 시드
+        async function loadNotices() {
+            const notices = ((await api('/api/admin/notices')).notices || []).reverse();
 
             if (notices.length === 0 && !noticeSeeded) {
                 noticeSeeded = true;
-                const now = new Date();
-                const date = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
                 try {
-                    await push(noticesRef, {
+                    await api('/api/admin/notices', 'POST', {
                         title: '문의 시 연락처 필수 입력 안내',
-                        content: '예약 및 불편사항 접수하실 때, 연락처를 남겨주셔야 답변을 드릴 수 있습니다.\n꼭 참고하시어 문의글 남겨주시길 바랍니다.',
-                        date,
-                        timestamp: now.getTime()
+                        content: '예약 및 불편사항 접수하실 때, 연락처를 남겨주셔야 답변을 드릴 수 있습니다.\n꼭 참고하시어 문의글 남겨주시길 바랍니다.'
                     });
-                } catch (e) { console.error(e); }
-                return;
+                    return loadNotices();
+                } catch (e) { console.error(e.message); }
             }
 
             const list = document.getElementById('notice-admin-list');
@@ -342,39 +377,20 @@
                     <div style="border:1px solid #eee; border-radius:10px; padding:12px; margin-bottom:8px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                             <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(n.title)}</div>
-                            <button onclick="deleteNotice('${n.key}')" style="background:#EF5350; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-size:0.75rem; cursor:pointer;">삭제</button>
+                            <button onclick="deleteNotice('${escapeHtml(n._key)}')" style="background:#EF5350; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-size:0.75rem; cursor:pointer;">삭제</button>
                         </div>
                         <div style="font-size:0.75rem; color:#999; margin-bottom:6px;">${escapeHtml(n.date || '')}</div>
                         <div style="font-size:0.85rem; color:#555; white-space:pre-wrap;">${escapeHtml(n.content)}</div>
                     </div>
                 `).join('');
             }
-        });
+        }
 
-        let allInquiries = [];
-        let filters = { branch: '전체', status: '전체', category: '전체' };
-
-        // Connection Monitor
-        onValue(ref(db, '.info/connected'), (snap) => {
-            const badge = document.getElementById('conn-badge');
-            const text = document.getElementById('conn-text');
-            if (snap.val()) {
-                badge.className = 'conn-badge on';
-                text.textContent = 'Live Connected';
-            } else {
-                badge.className = 'conn-badge';
-                text.textContent = 'Disconnected';
-            }
-        });
-
-        // Real-time Data Listen
-        onValue(query(inquiriesRef, orderByChild('timestamp')), (snapshot) => {
-            allInquiries = [];
-            snapshot.forEach((child) => {
-                allInquiries.push({ ...child.val(), _key: child.key });
-            });
+        // 민원 목록
+        async function loadInquiries() {
+            allInquiries = (await api('/api/admin/inquiries')).inquiries || [];
             renderDashboard();
-        });
+        }
 
         function renderDashboard() {
             updateStats();
@@ -395,6 +411,7 @@
             document.getElementById('card-urgent').style.background = pending > 0 ? 'linear-gradient(135deg, #FFF5F5, #FFFFFF)' : '#FFFFFF';
         }
 
+        let lastRendered = '';
         function renderCards() {
             const wrap = document.getElementById('cards-wrap');
             let filtered = [...allInquiries].reverse();
@@ -402,6 +419,11 @@
             if (filters.branch !== '전체') filtered = filtered.filter(i => i.branch === filters.branch);
             if (filters.status !== '전체') filtered = filtered.filter(i => i.status === filters.status);
             if (filters.category !== '전체') filtered = filtered.filter(i => i.category === filters.category);
+
+            // 주기적 새로고침 때 내용이 그대로면 다시 그리지 않음 (깜빡임 방지)
+            const signature = JSON.stringify(filtered);
+            if (signature === lastRendered) return;
+            lastRendered = signature;
 
             document.getElementById('list-count').textContent = `조회 결과: ${filtered.length}건`;
 
@@ -415,30 +437,32 @@
                 const card = document.createElement('div');
                 card.className = 'inquiry-card';
                 card.style.animationDelay = `${idx * 0.05}s`;
-                
+
                 const statusLabel = item.status === 'PENDING' ? '대기중' : '완료됨';
                 const statusClass = item.status === 'PENDING' ? 'status-pending' : 'status-completed';
+                const phone = escapeHtml(item.phone || '');
 
+                // 손님이 입력한 값은 모두 이스케이프해서 표시
                 card.innerHTML = `
                     <div class="card-header">
                         <div class="card-branch-wrap">
-                            <span class="card-branch">${item.branch}</span>
-                            <span class="card-id">#${item.id}</span>
+                            <span class="card-branch">${escapeHtml(item.branch)}</span>
+                            <span class="card-id">#${escapeHtml(item.id)}</span>
                         </div>
                         <span class="status-pill ${statusClass}">${statusLabel}</span>
                     </div>
                     <div class="card-body">
-                        <div class="info-row"><i class="fas fa-tag"></i> <b>${item.category}</b></div>
-                        <div class="info-row"><i class="fas fa-chair"></i> 좌석/구역: ${item.seat}</div>
+                        <div class="info-row"><i class="fas fa-tag"></i> <b>${escapeHtml(item.category)}</b></div>
+                        <div class="info-row"><i class="fas fa-chair"></i> 좌석/구역: ${escapeHtml(item.seat)}</div>
                         <div class="info-row"><i class="fas fa-phone-alt"></i> 연락처: 
-                            ${item.phone ? `<a href="tel:${item.phone}" style="color:var(--primary);font-weight:600;text-decoration:none;">${item.phone}</a>` : '<span style="color:#CCC">미입력</span>'}
+                            ${phone ? `<a href="tel:${phone}" style="color:var(--primary);font-weight:600;text-decoration:none;">${phone}</a>` : '<span style="color:#CCC">미입력</span>'}
                         </div>
-                        <div class="card-content">${item.content}</div>
+                        <div class="card-content">${escapeHtml(item.content)}</div>
                     </div>
                     <div class="card-footer">
-                        <span class="card-time"><i class="far fa-clock"></i> ${item.time || '-'}</span>
+                        <span class="card-time"><i class="far fa-clock"></i> ${escapeHtml(item.time || '-')}</span>
                         ${item.status === 'PENDING' 
-                            ? `<button class="action-btn btn-complete" onclick="window.completeItem('${item._key}')"><i class="fas fa-check"></i> 조치완료</button>`
+                            ? `<button class="action-btn btn-complete" onclick="window.completeItem('${escapeHtml(item._key)}')"><i class="fas fa-check"></i> 조치완료</button>`
                             : `<span class="done-label"><i class="fas fa-check-circle"></i> 처리되었습니다</span>`
                         }
                     </div>
@@ -449,14 +473,16 @@
 
         window.completeItem = async function(key) {
             try {
-                await update(ref(db, `inquiries/${key}`), { status: 'COMPLETED' });
+                await api('/api/admin/inquiries', 'PATCH', { key });
+                await loadInquiries();
             } catch(e) { alert('업데이트 실패'); }
         };
 
         window.clearAllData = async function() {
             if (confirm('모든 접수 데이터를 삭제하시겠습니까?\n\n⚠️ 되돌릴 수 없습니다.')) {
                 try {
-                    await remove(inquiriesRef);
+                    await api('/api/admin/inquiries', 'DELETE');
+                    await loadInquiries();
                     alert('초기화 완료!');
                 } catch(e) { alert('삭제 중 오류가 발생했습니다.'); }
             }
@@ -491,9 +517,11 @@
         window.downloadCSV = function() {
             if (allInquiries.length === 0) return alert('데이터가 없습니다.');
             
-            let csv = "\uFEFF지점,카테고리,좌석,연락처,내용,시간,상태\n";
+            // 수식으로 해석될 수 있는 값(=,+,-,@ 시작)은 앞에 ' 를 붙여 엑셀 수식 실행을 막음
+            const cell = v => { const t = String(v ?? '').replace(/"/g, '""').replace(/\n/g, ' '); return `"${/^[=+\-@]/.test(t) ? "'" + t : t}"`; };
+            let csv = "﻿지점,카테고리,좌석,연락처,내용,시간,상태\n";
             allInquiries.forEach(i => {
-                csv += `"${i.branch}","${i.category}","${i.seat}","${i.phone || ''}","${i.content.replace(/"/g, '""').replace(/\n/g, ' ')}","${i.time}","${i.status}"\n`;
+                csv += [i.branch, i.category, i.seat, i.phone, i.content, i.time, i.status].map(cell).join(',') + "\n";
             });
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
