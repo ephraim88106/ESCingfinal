@@ -68,12 +68,15 @@ function escapeHtml(s) {
 // ✈️ 관리자 알림 (서버 경유)
 // ======================================================
 // 텔레그램 토큰은 브라우저에 두지 않습니다. /api/notify(Cloudflare Pages Functions)가 서버에서 전송합니다.
-function notifyManagers(inquiry) {
+// meta = { kind: 접수 화면(locker|inquiry|complain|room), subtype: 선택한 세부 유형 }
+// 서버가 ESC Admin 공지 등록 여부를 판정하는 데 쓴다. inquiries DB에는 저장하지 않는다.
+function notifyManagers(inquiry, meta = {}) {
     const { branch, category, seat, phone, content, time } = inquiry;
+    const { kind = '', subtype = '' } = meta;
     fetch('/api/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ branch, category, seat, phone, content, time }),
+        body: JSON.stringify({ branch, category, seat, phone, content, time, kind, subtype }),
         keepalive: true
     }).catch((e) => console.error("알림 전송 실패:", e));
 }
@@ -275,7 +278,7 @@ function setLoading(btnId, isLoading) {
     btn.innerHTML = isLoading ? '<i class="fas fa-spinner fa-spin"></i> 전송 중...' : btn.dataset.originalText;
 }
 
-async function saveInquiry(newInquiry, btnId, successMsg) {
+async function saveInquiry(newInquiry, btnId, successMsg, meta) {
     const btn = document.getElementById(btnId);
     if (btn) btn.dataset.originalText = btn.innerHTML;
     setLoading(btnId, true);
@@ -283,7 +286,7 @@ async function saveInquiry(newInquiry, btnId, successMsg) {
         const newRef = await push(inquiriesRef, { ...newInquiry, timestamp: Date.now() });
         
         // 관리자 알림 전송 (응답을 기다리지 않음)
-        notifyManagers(newInquiry);
+        notifyManagers(newInquiry, meta);
 
         myInquiryKeys.push(newRef.key);
         sessionStorage.setItem('myInquiryKeys', JSON.stringify(myInquiryKeys));
@@ -311,7 +314,7 @@ window.submitComplain = async function() {
     let content = typeVal.replace(/\[.*?\]\s*/, '');
     if (detailVal) content += " - " + detailVal;
     const newInquiry = { id: Date.now().toString().slice(-6), branch: currentBranch, category, seat: seatVal, content, phone: phoneVal || "", time: getFormattedDateTime(), status: 'PENDING' };
-    await saveInquiry(newInquiry, 'btn-complain', `[${branchDisplayName(currentBranch)}]\n관리자에게 긴급 알림이 전송되었습니다.\n신속하게 조치하겠습니다.`);
+    await saveInquiry(newInquiry, 'btn-complain', `[${branchDisplayName(currentBranch)}]\n관리자에게 긴급 알림이 전송되었습니다.\n신속하게 조치하겠습니다.`, { kind: 'complain', subtype: typeVal });
 };
 
 // ======================================================
@@ -558,6 +561,7 @@ document.addEventListener('keydown', function(e) {
     }
 });
 
+const SCREEN_KIND = { 'screen-locker': 'locker', 'screen-inquiry': 'inquiry', 'screen-room': 'room', 'screen-payment': 'payment' };
 window.submitForm = async function(screenId, category, selectId, detailId, seatId, phoneId) {
     const selectVal = selectId ? document.getElementById(selectId).value : "";
     const detailVal = detailId ? document.getElementById(detailId).value : "";
@@ -570,5 +574,5 @@ window.submitForm = async function(screenId, category, selectId, detailId, seatI
     else if (!selectVal && detailVal) content = detailVal;
     const btnId = { 'screen-payment': 'btn-payment', 'screen-room': 'btn-room', 'screen-locker': 'btn-locker', 'screen-inquiry': 'btn-inquiry' }[screenId] || '';
     const newInquiry = { id: Date.now().toString().slice(-6), branch: currentBranch, category, seat: seatVal || "N/A", content, phone: phoneVal || "", time: getFormattedDateTime(), status: 'PENDING' };
-    await saveInquiry(newInquiry, btnId, `[${branchDisplayName(currentBranch)}]\n성공적으로 접수되었습니다.\n관리자가 확인 후 안내해 드리겠습니다.`);
+    await saveInquiry(newInquiry, btnId, `[${branchDisplayName(currentBranch)}]\n성공적으로 접수되었습니다.\n관리자가 확인 후 안내해 드리겠습니다.`, { kind: SCREEN_KIND[screenId] || '', subtype: selectVal });
 };
